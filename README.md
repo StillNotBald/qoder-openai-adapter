@@ -2,42 +2,40 @@
 
 A tiny **OpenAI-compatible** (`/v1/chat/completions`) HTTP server backed by the
 **official [Qoder Agent SDK](https://docs.qoder.com/cli/sdk/overview)**. Point any
-OpenAI-style client — your own coding/QA agent, an OpenAI SDK, Cursor, etc. — at
+OpenAI-style client (your own coding or QA agent, an OpenAI SDK, Cursor) at
 it and get Qoder-hosted models, **without running the Qoder IDE, terminal, or CLI
 front-end**.
 
-> **Why:** the Qoder desktop app / CLI is heavy. This adapter talks to Qoder
-> through its official SDK (a ~35 MB worker runtime) with your own Personal
-> Access Token, running each request with **tools disabled** and **a single
-> turn** — as close to a plain completion as Qoder allows — and keeps one warm
-> daemon so there's no per-request cold start.
+It is for developers who already have a Qoder account and tools that speak the
+OpenAI API.
 
-## This is the legitimate route
+**Status:** version 0.1.0, a small single-file server
+([`src/server.mjs`](src/server.mjs)) for personal use. The tests cover request
+handling, prompt building, error mapping and streaming against a stub SDK. They
+do not call Qoder.
 
-- ✅ Uses the **official** `@qoder-ai/qoder-agent-sdk` and your **own** Qoder
+> **Why:** the Qoder desktop app and CLI are heavy for a script that only needs a
+> completion. This adapter talks to Qoder through its official SDK with your own
+> Personal Access Token, and runs each request with **tools disabled** and **a
+> single turn**, as close to a plain completion as Qoder allows.
+
+## Terms and access
+
+- Uses the **official** `@qoder-ai/qoder-agent-sdk` and your **own** Qoder
   Personal Access Token.
-- ✅ No reverse engineering, no client impersonation, no scraped endpoints.
-- ❌ Not affiliated with or endorsed by Qoder.
-- ⚠️ **Check [Qoder's Terms of Service](https://qoder.com) for your plan before
-  use.** Programmatic access via PAT is an official feature, but you are
-  responsible for staying within your plan's terms and limits.
+- Not affiliated with or endorsed by Qoder.
+- **Check [Qoder's Terms of Service](https://qoder.com) for your plan before
+  use.** You are responsible for staying within your plan's terms and limits.
 
 ## Free model
 
-On a **Free** Qoder plan, exactly one model is enabled at **zero cost**:
-
-| | value | context | output | notes |
-|---|---|---|---|---|
-| **Qwen3.8-Flash** | `qfmodel` | up to **1M tokens** (200K default) | 32K | reasoning + vision, `isFree: true` |
-
-Qoder's docs confirm **failed requests cost nothing**. Note this is a *promotion*
-(free since Oct 2026, extended with no fixed end date) and could change. Paid
-plans enable the full lineup (DeepSeek, Kimi, GLM, Qwen-Max, and premium tiers)
-but those draw plan Credits.
+At the time of writing (October 2026), a Free Qoder plan enables one model at no
+cost, `qfmodel` (Qwen3.8-Flash). This is Qoder's offer and may change. Paid plans
+enable more models, which draw plan credits.
 
 ## Setup
 
-Requires Node 18+ (tested on Node 24).
+Requires Node 24.
 
 ```bash
 npm install                 # pulls the official SDK + its worker runtime
@@ -59,7 +57,7 @@ Qoder model ids.
 
 ## Integrate into your coding/QA agent
 
-Any OpenAI-compatible client works — just set the base URL and a key. No SDK
+Any OpenAI-compatible client works. Set the base URL and a key. No SDK
 changes, no Qoder app.
 
 **OpenAI Python SDK**
@@ -93,15 +91,23 @@ A small grader to compare any OpenAI-compatible model on coding tasks with
 **hidden test cases** (correctness, not vibes), including efficiency limits and a
 bug-fix task. See [`eval/README.md`](eval/README.md).
 
-Early finding: on simple-to-medium self-contained coding logic, free Qwen-Flash
-matched Claude Haiku **and** Sonnet (perfect pass@5). It has not yet been tested
-on hard, ambiguous, or long-context/repo-scale tasks — that's the next round.
+## Tests
+
+```bash
+npm test                    # no token, network or install needed
+```
 
 ## Limitations
 
 - No tool-call passthrough; no `temperature`/`top_p`/`logprobs`.
 - Token usage fields may be `0` (Qoder doesn't always report counts).
 - Multi-message histories are flattened into one single-turn prompt.
+- A stream that fails part-way still ends with `finish_reason: "stop"`. If the SDK
+  throws, the text ends with `[error: ...]`; if it only reports a failed run,
+  nothing marks the failure.
+- The server listens on all network interfaces and has no login by default. Set
+  `SHIM_API_KEY`, or anyone who can reach the port, and any web page open in your
+  browser, can spend your quota.
 - You bring your own Qoder account, token, and quota.
 
 ## License
