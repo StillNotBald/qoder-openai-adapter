@@ -102,10 +102,12 @@ npm test                    # no token, network or install needed
 - No tool-call passthrough; no `temperature`/`top_p`/`logprobs`.
 - Token usage fields may be `0` (Qoder doesn't always report counts).
 - Multi-message histories are flattened into one single-turn prompt.
-- A run that fails part-way through a stream ends with `finish_reason: "stop"`
-  and no error.
-- The server listens on all network interfaces. Set `SHIM_API_KEY` on any shared
-  network, or anyone who can reach the port can spend your quota.
+- A stream that fails part-way still ends with `finish_reason: "stop"`. If the SDK
+  throws, the text ends with `[error: ...]`; if it only reports a failed run,
+  nothing marks the failure.
+- The server listens on all network interfaces and has no login by default. Set
+  `SHIM_API_KEY`, or anyone who can reach the port, and any web page open in your
+  browser, can spend your quota.
 - You bring your own Qoder account, token, and quota.
 
 ## License
